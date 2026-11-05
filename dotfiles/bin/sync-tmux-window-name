@@ -1,9 +1,10 @@
-#!/bin/bash
+#!/usr/bin/env ruby
 
-name="$(basename "$(pwd)")"
-case "$name" in
-  gnucash_reports)
-    tmux rename-window '$$' ;;
-  *)
-    tmux rename-window "${name}" ;;
-esac
+puts Dir.pwd
+name = File.basename(Dir.pwd)
+case name
+when "gnucash_reports"
+  system "tmux", "rename-window", "$$"
+else
+  system "tmux", "rename-window", name
+end
