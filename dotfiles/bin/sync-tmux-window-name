@@ -1,10 +1,33 @@
 #!/usr/bin/env ruby
 
-puts Dir.pwd
-name = File.basename(Dir.pwd)
-case name
-when "gnucash_reports"
-  system "tmux", "rename-window", "$$"
+VERBOSE = ARGV.include?("-v")
+
+def mux_type(pid = Process.ppid)
+  return nil if pid.to_i < 2
+  ppid, command = `ps o ppid=,args= #{pid}`.strip.split(" ", 2)
+  $stderr.puts({pid: pid, ppid: ppid, command: command}.inspect) if VERBOSE
+  case command
+  when /herdr server/
+    :herdr
+  when "tmux"
+    :tmux
+  else
+    mux_type(ppid)
+  end
+end
+
+t = mux_type
+case t
+when :tmux
+  name = File.basename(Dir.pwd)
+  case name
+  when "gnucash_reports"
+    $stderr.puts "set tmux window name to '$$'" if VERBOSE
+    system "tmux", "rename-window", "$$"
+  else
+    $stderr.puts "set tmux window name to '#{name}'" if VERBOSE
+    system "tmux", "rename-window", name
+  end
 else
-  system "tmux", "rename-window", name
+  $stderr.puts "skip mux type #{t || "(none)"}" if VERBOSE
 end
