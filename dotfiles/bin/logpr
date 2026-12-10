@@ -1,0 +1,35 @@
+#!/usr/bin/env ruby
+#/ Usage: logpr [git-log opts] [NUMBER]
+
+require "json"
+
+def main(number: nil, byref: false, args: [])
+  data = JSON.load(`gh pr view #{number.nil? ? "" : number} --json headRefOid,baseRefOid,headRefName,baseRefName`)
+  cmd = ["git", "log"]
+  cmd += args
+  if byref
+    cmd += ["^origin/" + data.fetch("baseRefName"), data.fetch("headRefName")]
+  else
+    cmd += ["^" + data.fetch("baseRefOid"), data.fetch("headRefOid")]
+  end
+  exec(*cmd)
+end
+
+def parse_opts(argv = ARGV)
+  res = {args: []}
+  while arg = argv.shift
+    case arg
+    when /\A[0-9]+\z/
+      res[:number] = arg.to_i
+    when "--by-ref", "--byref", "-l", "--local"
+      res[:byref] = true
+    when "-p"
+      res[:args] << arg
+    else
+      usage
+    end
+  end
+  res
+end
+
+main(**parse_opts)
